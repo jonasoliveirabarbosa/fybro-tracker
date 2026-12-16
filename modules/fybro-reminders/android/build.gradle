@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'io.github.jonasoliveirabarbosa.fybro'
+version = '0.1.0'
+
+android {
+  namespace "io.github.jonasoliveirabarbosa.fybro.reminders"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
+
+dependencies {
+  // AndroidX only: this module must never depend on Google Play services or Firebase (F-Droid).
+  implementation 'androidx.core:core:1.17.0'
+}
