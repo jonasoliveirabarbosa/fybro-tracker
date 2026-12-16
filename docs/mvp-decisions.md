@@ -6,14 +6,19 @@ Terms are defined in [GLOSSARY.md](../GLOSSARY.md). Hard-to-reverse choices are 
 - Primary: one **User** tracking themselves. Secondary: a report for their **Doctor**. Research use comes later.
 - The project owner is the first real User (dogfooding).
 
+## Data model
+- Ratings are stored one row per Rating: a `symptoms` table (starting with the 6 built-in Symptoms) and a `ratings` table (one row per Check-in and Symptom). An unrated Symptom has no row. Custom Symptoms in v2 are new `symptoms` rows, with no change to the database structure.
+- All row IDs are UUIDs, so merging Backups or adding sync stays possible later.
+
 ## Check-in
 - One Check-in per calendar day. It can be edited, including for any past day.
+- A Check-in is keyed by its local calendar date (`YYYY-MM-DD`), with no timezone conversion.
 - A Check-in started before 04:00 defaults to the previous day.
-- Each Check-in silently stores the time it was actually written (for an honest report).
+- Each Check-in silently stores when it was first saved (`created_at`) and last edited (`updated_at`), for an honest report.
 - Six fixed Symptoms, each rated 0–10 with tap buttons, not sliders. Custom Symptoms: v2.
 - Optional Pain Areas (the 19 WPI regions, as a checklist; a drawn body map comes later).
 - Flare is a flag the User sets.
-- Optional Sleep Hours.
+- Optional Sleep Hours, in half-hour steps from 0 to 16.
 - Optional free-text note.
 
 ## Partial Check-ins
@@ -24,6 +29,7 @@ Terms are defined in [GLOSSARY.md](../GLOSSARY.md). Hard-to-reverse choices are 
 - Kinds: Exercise and Work. A Check-in can have several Activities.
 - Each Activity has a Duration (minutes) and an Intensity (0–10, how hard it felt).
 - Exercise has an Exercise Type, picked from the User's saved list. Work has no subtypes.
+- Exercise Type names are unique regardless of upper or lower case ("Walking" and "walking" are the same type).
 - Adding one takes four steps:
   1. Pick a kind.
   2. Pick an Exercise Type, or type a new one (Exercise only).
@@ -56,9 +62,14 @@ Terms are defined in [GLOSSARY.md](../GLOSSARY.md). Hard-to-reverse choices are 
   - Weekly Exercise and Work minutes, with Exercise broken down by Exercise Type.
   - Days with a Check-in versus days without, so gaps are visible.
   - Notes are left out unless the User ticks a box to include them.
+  - One line on when days were recorded, for example "21 of 30 days recorded the same day, 6 backfilled within 3 days, 3 later" (from `created_at`).
+  - Dates follow the phone's date format. The text is in English at launch, through i18next.
 
 ## Data safety and exports
 - **Backup**: export all data to one file in a location the User picks, and import it back.
+  - The file is plain JSON with a `formatVersion` field from day one. Password encryption may come later in a new format version, and old files must still import.
+  - When saving a Backup, the app warns that the file contains health data and is only as safe as the place it is saved.
+  - Importing **replaces all data**. Before anything is deleted, the app automatically saves a Backup of the current data and asks the User to confirm ("This replaces all your data").
 - **Spreadsheet Export**: a CSV with one row per day, for the User's own analysis. It cannot be imported back.
 - Android's built-in backup to Google is allowed (see ADR 0001).
 - No database encryption and no app lock in the MVP (see ADR 0004). An optional PIN/fingerprint lock comes in v2.
