@@ -20,5 +20,10 @@ module.exports = defineConfig([
       ],
     },
   },
+  {
+    // Tests load a module again to act out an app restart.
+    files: ['**/__tests__/**'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
   prettierConfig,
 ]);

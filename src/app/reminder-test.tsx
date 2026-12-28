@@ -9,15 +9,21 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
+  Text as NativeText,
   TextInput,
+  type TextProps,
   View,
 } from 'react-native';
 
 import { type ReminderLogEntry, type ReminderState, Reminders } from 'fybro-reminders';
-import { ThemedText as Text } from '@/components/themed-text';
-import { useTheme } from '@/hooks/use-theme';
+import { useTheme } from '@/theme';
 
 // Step 0 test build: drives the native Reminder module and shows its log, so lateness under Doze can be read on the phone.
+
+function Text({ style, ...rest }: TextProps) {
+  const { colors } = useTheme();
+  return <NativeText style={[styles.text, { color: colors.onSurface }, style]} {...rest} />;
+}
 
 const time = (ms: number) =>
   new Date(ms).toLocaleString(undefined, {
@@ -37,7 +43,7 @@ function describe(e: ReminderLogEntry): string {
 }
 
 export default function ReminderTest() {
-  const theme = useTheme();
+  const { colors } = useTheme();
   const [state, setState] = useState<ReminderState>(() => Reminders.getState());
   const [hhmm, setHhmm] = useState(
     `${String(state.hour).padStart(2, '0')}:${String(state.minute).padStart(2, '0')}`,
@@ -96,8 +102,8 @@ export default function ReminderTest() {
       <Text style={styles.h}>Daily Reminder</Text>
       <View style={styles.row}>
         <TextInput
-          style={[styles.input, { color: theme.text }]}
-          placeholderTextColor={theme.textSecondary}
+          style={[styles.input, { color: colors.onSurface }]}
+          placeholderTextColor={colors.onSurfaceVariant}
           value={hhmm}
           onChangeText={setHhmm}
           placeholder="20:00"
@@ -156,6 +162,7 @@ export default function ReminderTest() {
 
 const styles = StyleSheet.create({
   container: { padding: 16, gap: 8 },
+  text: { fontSize: 16, lineHeight: 24 },
   h: { fontSize: 18, fontWeight: '600', marginTop: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   input: {
