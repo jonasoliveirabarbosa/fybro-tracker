@@ -21,13 +21,20 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+Run `npm run check` (lint, format check, typecheck and tests) before declaring any task done.
 
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
+
+## Code layout
+
+- Build screens from `src/components/ui`. Only that folder and `src/theme` may import `@expo/ui`; ESLint enforces it.
+- Read and write data through functions in `src/db`. After changing `schema.ts`, run `npm run db:generate`.
+- Every text the User sees goes in `src/i18n/en.json`.
+- Use the terms in `GLOSSARY.md`.
 
 ## Building
 

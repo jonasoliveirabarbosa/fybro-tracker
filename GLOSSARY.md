@@ -15,7 +15,7 @@ One of the six fixed things rated in every **Check-in**: pain, fatigue, sleep qu
 _Avoid_: Metric, indicator
 
 **Rating**:
-A whole number from 0 to 10 that the **User** gives a **Symptom** in a **Check-in**. A **Symptom** left unrated has no Rating, which is not the same as 0.
+A whole number from 0 to 10 that the **User** gives a **Symptom** in a **Check-in**. For sleep quality and mood, 10 is the best; for the other four, 10 is the worst. A **Symptom** left unrated has no Rating, which is not the same as 0.
 _Avoid_: Score, level, value
 
 **Pain Area**:

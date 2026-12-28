@@ -8,7 +8,10 @@ Terms are defined in [GLOSSARY.md](../GLOSSARY.md). Hard-to-reverse choices are 
 
 ## Data model
 - Ratings are stored one row per Rating: a `symptoms` table (starting with the 6 built-in Symptoms) and a `ratings` table (one row per Check-in and Symptom). An unrated Symptom has no row. Custom Symptoms in v2 are new `symptoms` rows, with no change to the database structure.
-- All row IDs are UUIDs, so merging Backups or adding sync stays possible later.
+- All row IDs are UUIDs, so merging Backups or adding sync stays possible later. The 6 built-in Symptoms have the same IDs on every phone.
+- Each Symptom stores which way its Ratings run. For sleep quality and mood, 10 is the best. For pain, fatigue, fibro fog and stiffness, 10 is the worst. Charts and the Report say which way is better.
+- `created_at` and `updated_at` are stored in UTC together with the phone's offset from UTC, so the Report knows the local day of recording even after the User travels.
+- If the database can't be opened or upgraded, the app says the data has not been deleted and offers to try again. It never resets anything. A failed upgrade leaves the data as it was.
 
 ## Check-in
 - One Check-in per calendar day. It can be edited, including for any past day.
@@ -83,6 +86,10 @@ Terms are defined in [GLOSSARY.md](../GLOSSARY.md). Hard-to-reverse choices are 
 - Every control has a TalkBack label.
 - Dark mode.
 - Ratings are always shown as numbers, never by colour alone.
+
+## Look
+- Built with Expo UI (Material 3). Screens use the components in `src/components/ui`, never Expo UI directly.
+- Calm teal, made from one base color (`#1F6660`), on off-white or dark grey rather than pure white or black. It follows the phone's light or dark setting.
 
 ## Language
 - The app shows "you"; code and docs say **User**.
