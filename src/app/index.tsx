@@ -70,6 +70,7 @@ export default function ReminderTest() {
         Next alarm: {state.pendingAt != null ? `${time(state.pendingAt)} (${state.pendingDay})` : 'none'}
       </Text>
       <Text>Closed day: {state.closedDay ?? '–'} · Snoozed day: {state.snoozedDay ?? '–'}</Text>
+      <Text>Pauses on {state.pauseDay} unless the app is opened</Text>
       {!state.notificationsEnabled && <Button title="Allow notifications" onPress={requestPermission} />}
 
       <Text style={styles.h}>Daily Reminder</Text>

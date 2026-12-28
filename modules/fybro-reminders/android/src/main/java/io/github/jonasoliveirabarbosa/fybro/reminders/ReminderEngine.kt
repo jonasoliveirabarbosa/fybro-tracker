@@ -25,7 +25,9 @@ import java.util.Locale
  * fires it posts the notification and plans the next repeat 10 minutes later. Repeats stop at
  * start + 60 min (start + 90 min once snoozed), when "Not today" is pressed, or when today's
  * Check-in is saved (markDone). Then the next day's start is scheduled, so Reminders continue
- * without the app being opened. Only inexact alarms are used: no exact-alarm permission.
+ * without the app being opened, for up to 14 days (the day it was last opened counts as the first).
+ * After that they pause until the app is opened again (onAppOpened).
+ * Only inexact alarms are used: no exact-alarm permission.
  */
 object ReminderEngine {
   const val ACTION_FIRE = "io.github.jonasoliveirabarbosa.fybro.reminders.FIRE"
@@ -41,6 +43,7 @@ object ReminderEngine {
   private const val SNOOZE_MS = 30 * MINUTE
   private const val WINDOW_MS = 60 * MINUTE
   private const val SNOOZED_WINDOW_MS = 90 * MINUTE
+  private const val MAX_DAYS_UNOPENED = 14
   private const val MAX_LOG = 300
 
   // ---- Public operations (called from the JS module and from receivers) ----
@@ -57,6 +60,14 @@ object ReminderEngine {
       .apply()
     log(ctx, "configure", null, "enabled=$enabled time=%02d:%02d whileIdle=$whileIdle".format(hour, minute))
     reschedule(ctx)
+  }
+
+  /** The app came to the foreground: restarts the 14-day limit and resumes paused Reminders. */
+  @Synchronized
+  fun onAppOpened(ctx: Context) {
+    prefs(ctx).edit().putLong("lastOpenedAt", System.currentTimeMillis()).apply()
+    // Re-arming an overdue alarm would only delay it further.
+    if (!isOverdueAlarmStillSet(ctx)) reschedule(ctx)
   }
 
   @Synchronized
@@ -106,6 +117,10 @@ object ReminderEngine {
     }
     val now = System.currentTimeMillis()
     val planned = p.getLong("pendingAt", now)
+    if (now > lateLimit(ctx, day)) {
+      closeDay(ctx, day, "too late to fire")
+      return
+    }
     log(ctx, "fired", day, "late=${(now - planned) / 1000}s", planned)
     postNotification(ctx, day)
 
@@ -155,18 +170,25 @@ object ReminderEngine {
     val pendingDay = p.getString("pendingDay", null)
     if (pendingDay != null && pendingDay != closed) {
       val at = p.getLong("pendingAt", 0)
-      if (at <= deadline(ctx, pendingDay)) {
-        arm(ctx, am, alarm, maxOf(at, now + 30_000L), pendingDay)
+      val fireAt = if (at > now) at else now + 30_000L
+      if (at <= deadline(ctx, pendingDay) && fireAt <= lateLimit(ctx, pendingDay)) {
+        arm(ctx, am, alarm, fireAt, pendingDay)
         return
       }
     }
 
-    // Otherwise the next day whose start is still ahead.
+    // Otherwise the next day whose start is still ahead, unless the app has gone unopened too long.
+    val pauseDay = pauseDay(ctx)
     for (offset in 0..2) {
       val day = dayKey(now + offset * 24 * 60 * MINUTE)
       if (day == closed) continue
       val start = startOf(ctx, day)
       if (start >= now) {
+        if (day >= pauseDay) {
+          p.edit().remove("pendingDay").apply()
+          log(ctx, "paused", day, "app not opened for $MAX_DAYS_UNOPENED days")
+          return
+        }
         p.edit().putString("pendingDay", day).putLong("pendingAt", start).apply()
         arm(ctx, am, alarm, start, day)
         return
@@ -187,6 +209,7 @@ object ReminderEngine {
       "pendingAt" to if (p.contains("pendingDay")) p.getLong("pendingAt", 0).toDouble() else null,
       "closedDay" to p.getString("closedDay", null),
       "snoozedDay" to p.getString("snoozedDay", null),
+      "pauseDay" to pauseDay(ctx),
       "notificationsEnabled" to NotificationManagerCompat.from(ctx).areNotificationsEnabled(),
       "ignoringBatteryOptimizations" to power.isIgnoringBatteryOptimizations(ctx.packageName),
       "log" to p.getString("log", "[]"),
@@ -229,9 +252,39 @@ object ReminderEngine {
     return cal.timeInMillis
   }
 
+  /** First day without Reminders if the app is not opened again. YYYY-MM-DD, so it sorts as text. */
+  private fun pauseDay(ctx: Context): String {
+    val p = prefs(ctx)
+    val now = System.currentTimeMillis()
+    // Missing, or in the future because the phone's clock was wrong: count from now.
+    if (p.getLong("lastOpenedAt", Long.MAX_VALUE) > now) {
+      p.edit().putLong("lastOpenedAt", now).apply()
+    }
+    val cal = Calendar.getInstance()
+    cal.timeInMillis = p.getLong("lastOpenedAt", 0)
+    cal.add(Calendar.DAY_OF_YEAR, MAX_DAYS_UNOPENED)
+    return dayKey(cal.timeInMillis)
+  }
+
   private fun deadline(ctx: Context, day: String): Long {
     val snoozed = prefs(ctx).getString("snoozedDay", null) == day
     return startOf(ctx, day) + if (snoozed) SNOOZED_WINDOW_MS else WINDOW_MS
+  }
+
+  /** Nothing fires after this, however late Android delivers the alarm. */
+  private fun lateLimit(ctx: Context, day: String): Long = startOf(ctx, day) + SNOOZED_WINDOW_MS
+
+  /** The PendingIntent is gone after a reboot or force stop, and so is its alarm. */
+  private fun isOverdueAlarmStillSet(ctx: Context): Boolean {
+    val p = prefs(ctx)
+    val day = p.getString("pendingDay", null) ?: return false
+    if (!p.getBoolean("enabled", false) || p.getString("closedDay", null) == day) return false
+    val now = System.currentTimeMillis()
+    if (p.getLong("pendingAt", 0) > now || now > lateLimit(ctx, day)) return false
+    val intent = Intent(ctx, ReminderReceiver::class.java).setAction(ACTION_FIRE)
+    return PendingIntent.getBroadcast(
+      ctx, 0, intent, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+    ) != null
   }
 
   private fun postNotification(ctx: Context, day: String) {

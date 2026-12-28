@@ -43,6 +43,7 @@ Terms are defined in [GLOSSARY.md](../GLOSSARY.md). Hard-to-reverse choices are 
 - Notification buttons: **Check in now**, **Snooze 30 min**, **Not today**.
 - Snooze pushes the next repeat 30 minutes later, and the 10-minute repeats then continue. Nothing fires later than **Reminder time + 90 min** (21:30 with the default).
 - It stops as soon as a Check-in for today is saved.
+- Reminders continue day after day without the app being opened, for up to 14 days (the day it was last opened counts as the first). After that they pause until the User opens the app again.
 - Each repeat plays the normal notification sound once, with no looping alarm sound.
 - It uses Android's normal (inexact) scheduling, so it may be a few minutes late, and it never asks for the exact-alarm permission.
 - **Not today** silences the rest of today's Reminders and records nothing. The day stays empty and can be backfilled.

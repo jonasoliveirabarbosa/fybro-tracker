@@ -12,6 +12,8 @@ class FybroRemindersModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("FybroReminders")
 
+    OnActivityEntersForeground { ReminderEngine.onAppOpened(context) }
+
     Function("configure") { enabled: Boolean, hour: Int, minute: Int, whileIdle: Boolean ->
       ReminderEngine.configure(context, enabled, hour, minute, whileIdle)
     }

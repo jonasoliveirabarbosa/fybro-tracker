@@ -3,7 +3,7 @@ import { requireNativeModule } from 'expo';
 export type ReminderLogEntry = {
   /** When the event happened (ms since epoch). */
   t: number;
-  event: 'configure' | 'test' | 'armed' | 'fired' | 'snooze' | 'closed' | 'blocked';
+  event: 'configure' | 'test' | 'armed' | 'fired' | 'snooze' | 'closed' | 'paused' | 'blocked';
   day?: string;
   detail?: string;
   /** For `armed` and `snooze`: when the alarm should go off. For `fired`: when it was planned. */
@@ -20,6 +20,8 @@ export type ReminderState = {
   pendingAt: number | null;
   closedDay: string | null;
   snoozedDay: string | null;
+  /** First day (YYYY-MM-DD) without Reminders if the app is not opened again. */
+  pauseDay: string;
   notificationsEnabled: boolean;
   ignoringBatteryOptimizations: boolean;
   log: ReminderLogEntry[];
