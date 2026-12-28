@@ -12,11 +12,5 @@
     "stiffness": { "name": "Stiffness", "scale": "0 = no stiffness, 10 = worst" },
     "mood": { "name": "Mood", "scale": "0 = very low, 10 = best" }
   },
-  "rating": { "option": "{{symptom}}, {{value}} of 10" },
-  "databaseError": {
-    "title": "Fybro can't open your data",
-    "body": "Your data has not been deleted. It is still on this phone.",
-    "advice": "Try again. If this keeps happening, install the latest version of Fybro. Do not uninstall the app or clear its storage, because that would delete your data.",
-    "retry": "Try again"
-  }
+  "rating": { "option": "{{symptom}}, {{value}} of 10" }
 }

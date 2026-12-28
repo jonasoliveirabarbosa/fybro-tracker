@@ -32,8 +32,6 @@ npm run format    # fix the formatting
 maestro test .maestro   # full-app test on a connected phone or emulator
 ```
 
-After changing `src/db/schema.ts`, run `npm run db:generate` and commit the new migration. Never edit a migration that has been released.
-
 ## Docs
 
 - [Glossary](GLOSSARY.md): the terms used across the project

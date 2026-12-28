@@ -8,30 +8,18 @@ Terms are defined in [GLOSSARY.md](../GLOSSARY.md). Hard-to-reverse choices are 
 
 ## Data model
 - Ratings are stored one row per Rating: a `symptoms` table (starting with the 6 built-in Symptoms) and a `ratings` table (one row per Check-in and Symptom). An unrated Symptom has no row. Custom Symptoms in v2 are new `symptoms` rows, with no change to the database structure.
-- All row IDs are UUIDs, so merging Backups or adding sync stays possible later. The 6 built-in Symptoms have the same IDs on every phone.
-- Each Symptom stores which way its Ratings run. For sleep quality and mood, 10 is the best. For pain, fatigue, fibro fog and stiffness, 10 is the worst. Charts and the Report say which way is better.
-- `created_at` and `updated_at` are stored in UTC together with the phone's offset from UTC, so the Report knows the local day of recording even after the User travels.
-- If the database can't be opened or upgraded, the app says the data has not been deleted and offers to try again. It never resets anything. A failed upgrade leaves the data as it was.
+- All row IDs are UUIDs, so merging Backups or adding sync stays possible later.
 
 ## Check-in
-- A calendar day can have several Check-ins. Each can be edited, including for any past day. Opening a day that already has some shows them and offers to add another.
+- One Check-in per calendar day. It can be edited, including for any past day.
 - A Check-in is keyed by its local calendar date (`YYYY-MM-DD`), with no timezone conversion.
 - A Check-in started before 04:00 defaults to the previous day.
 - Each Check-in silently stores when it was first saved (`created_at`) and last edited (`updated_at`), for an honest report.
 - Six fixed Symptoms, each rated 0–10 with tap buttons, not sliders. Custom Symptoms: v2.
 - Optional Pain Areas (the 19 WPI regions, as a checklist; a drawn body map comes later).
 - Flare is a flag the User sets.
-- Optional Sleep Hours, in half-hour steps from 0 to 16, once per day.
+- Optional Sleep Hours, in half-hour steps from 0 to 16.
 - Optional free-text note.
-
-## Days with several Check-ins
-Everything calculated per day (calendar, charts, Report) uses one result for the day, so every day weighs the same however many Check-ins it has:
-- **Ratings:** the average of the day's Ratings for that Symptom, ignoring blanks. The day view also shows the lowest and highest.
-- **Flare:** a Flare day if any of its Check-ins is a Flare.
-- **Pain Areas:** marked for the day if marked in any of its Check-ins.
-- **Activity minutes:** added up.
-- **When recorded:** judged by the day's first saved Check-in.
-- An average over several days is the average of the days' results, not of all their Check-ins.
 
 ## Unfinished Check-ins
 - If the User leaves a Check-in without saving, what they entered is kept as a draft for that date and loaded when they open that date again.
@@ -59,7 +47,7 @@ Everything calculated per day (calendar, charts, Report) uses one result for the
 - It is insistent, like MyTherapy: if there is no Check-in yet, it repeats **every 10 minutes, up to 6 more times** (20:00 → 21:00), then stops for the day.
 - Notification buttons: **Check in now**, **Snooze 30 min**, **Not today**.
 - Snooze pushes the next repeat 30 minutes later, and the 10-minute repeats then continue. Nothing fires later than **Reminder time + 90 min** (21:30 with the default).
-- It stops as soon as the first Check-in for today is saved.
+- It stops as soon as a Check-in for today is saved.
 - Reminders continue day after day without the app being opened, for up to 14 days (the day it was last opened counts as the first). After that they pause until the User opens the app again.
 - Opening the notification or the app does not stop it: the notification stays and the repeats continue until the Check-in is saved, or the User picks Snooze or Not today.
 - If the phone is locked or its screen is off, each repeat turns the screen on and shows a full-screen Reminder over the lock screen, with the same three buttons. It never shows health data, and **Check in now** asks to unlock first. If Android withholds the full-screen permission, only the notification appears.
@@ -69,7 +57,7 @@ Everything calculated per day (calendar, charts, Report) uses one result for the
 
 ## Screens
 - Bottom tabs: **Today**, **History**, **Report**. Settings sits behind a gear icon.
-- **Today**: shows "Check in" if today has no Check-in yet, otherwise today's summary, with Edit and a way to add another.
+- **Today**: shows "Check in" if today has no Check-in yet, otherwise today's summary with Edit.
 - **Check-in**: one scrolling screen, in this order: Symptoms → Flare → Pain Areas → Sleep → Activities → Note, with one Save button.
 - **History**:
   - A month calendar with Flare days marked and each day coloured by its pain Rating.
@@ -90,7 +78,7 @@ Everything calculated per day (calendar, charts, Report) uses one result for the
   - The file is plain JSON with a `formatVersion` field from day one. Password encryption may come later in a new format version, and old files must still import.
   - When saving a Backup, the app warns that the file contains health data and is only as safe as the place it is saved.
   - Importing **replaces all data**. Before anything is deleted, the app automatically saves a Backup of the current data and asks the User to confirm ("This replaces all your data").
-- **Spreadsheet Export**: a CSV with one row per Check-in, for the User's own analysis. It cannot be imported back.
+- **Spreadsheet Export**: a CSV with one row per day, for the User's own analysis. It cannot be imported back.
 - Android's built-in backup to Google is allowed (see ADR 0001).
 - No database encryption and no app lock in the MVP (see ADR 0004). An optional PIN/fingerprint lock comes in v2.
 

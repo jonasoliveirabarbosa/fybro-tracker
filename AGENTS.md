@@ -32,7 +32,6 @@ Run `npm run check` (lint, format check, typecheck and tests) before declaring a
 ## Code layout
 
 - Build screens from `src/components/ui`. Only that folder and `src/theme` may import `@expo/ui`; ESLint enforces it.
-- Read and write data through functions in `src/db`. After changing `schema.ts`, run `npm run db:generate`.
 - Every text the User sees goes in `src/i18n/en.json`.
 - Use the terms in `GLOSSARY.md`.
 
