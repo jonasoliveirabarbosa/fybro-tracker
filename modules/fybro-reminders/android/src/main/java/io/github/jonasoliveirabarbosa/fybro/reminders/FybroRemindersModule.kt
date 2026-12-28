@@ -22,6 +22,7 @@ class FybroRemindersModule : Module() {
     Function("startTest") { delaySeconds: Int -> ReminderEngine.startTest(context, delaySeconds) }
     Function("reschedule") { ReminderEngine.reschedule(context) }
     Function("getState") { ReminderEngine.state(context) }
+    Function("openFullScreenSettings") { ReminderEngine.openFullScreenSettings(context) }
     Function("clearLog") { ReminderEngine.clearLog(context) }
   }
 }

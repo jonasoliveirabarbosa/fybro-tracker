@@ -10,6 +10,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import org.json.JSONArray
@@ -24,7 +25,7 @@ import java.util.Locale
  * One alarm is pending at a time. Each day's cycle starts at the Reminder time; every time it
  * fires it posts the notification and plans the next repeat 10 minutes later. Repeats stop at
  * start + 60 min (start + 90 min once snoozed), when "Not today" is pressed, or when today's
- * Check-in is saved (markDone). Then the next day's start is scheduled, so Reminders continue
+ * Check-in is saved (markDone). Opening the notification does not stop them. Then the next day's start is scheduled, so Reminders continue
  * without the app being opened, for up to 14 days (the day it was last opened counts as the first).
  * After that they pause until the app is opened again (onAppOpened).
  * Only inexact alarms are used: no exact-alarm permission.
@@ -36,8 +37,13 @@ object ReminderEngine {
   const val EXTRA_DAY = "day"
 
   private const val PREFS = "fybro_reminders"
-  private const val CHANNEL_ID = "reminders"
-  private const val NOTIFICATION_ID = 1001
+  // A channel's importance can't be raised once created, so the high-importance one has a new id.
+  private const val CHANNEL_ID = "reminders_full_screen"
+  private const val OLD_CHANNEL_ID = "reminders"
+  // Repeats alternate between two ids: Android only opens the full screen for a new notification,
+  // not for an update of one that is already showing.
+  private val NOTIFICATION_IDS = listOf(1001, 1002)
+  private const val NOTIFICATION_TIMEOUT_MS = 6 * 60 * 60_000L
   private const val MINUTE = 60_000L
   private const val REPEAT_MS = 10 * MINUTE
   private const val SNOOZE_MS = 30 * MINUTE
@@ -129,7 +135,7 @@ object ReminderEngine {
       p.edit().putLong("pendingAt", next).apply()
       reschedule(ctx)
     } else {
-      closeDay(ctx, day, "window ended")
+      closeDay(ctx, day, "window ended", keepNotification = true)
     }
   }
 
@@ -211,6 +217,7 @@ object ReminderEngine {
       "snoozedDay" to p.getString("snoozedDay", null),
       "pauseDay" to pauseDay(ctx),
       "notificationsEnabled" to NotificationManagerCompat.from(ctx).areNotificationsEnabled(),
+      "canUseFullScreen" to canUseFullScreen(ctx),
       "ignoringBatteryOptimizations" to power.isIgnoringBatteryOptimizations(ctx.packageName),
       "log" to p.getString("log", "[]"),
     )
@@ -221,12 +228,12 @@ object ReminderEngine {
 
   // ---- Internals ----
 
-  private fun closeDay(ctx: Context, day: String, reason: String) {
+  private fun closeDay(ctx: Context, day: String, reason: String, keepNotification: Boolean = false) {
     val p = prefs(ctx)
     val edit = p.edit().putString("closedDay", day)
     if (p.getString("pendingDay", null) == day) edit.remove("pendingDay")
     edit.apply()
-    cancelNotification(ctx)
+    if (!keepNotification) cancelNotification(ctx)
     log(ctx, "closed", day, reason)
     reschedule(ctx)
   }
@@ -294,45 +301,84 @@ object ReminderEngine {
       return
     }
     val p = prefs(ctx)
-    fun text(key: String, fallback: String) = p.getString("text_$key", null) ?: fallback
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val channel = NotificationChannel(
-        CHANNEL_ID, text("channel", "Daily reminder"), NotificationManager.IMPORTANCE_DEFAULT
+        CHANNEL_ID, text(ctx, "channel"), NotificationManager.IMPORTANCE_HIGH
       )
-      (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-        .createNotificationChannel(channel)
+      nm.createNotificationChannel(channel)
+      nm.deleteNotificationChannel(OLD_CHANNEL_ID)
     }
 
     val open = openCheckInIntent(ctx)
     val notification = NotificationCompat.Builder(ctx, CHANNEL_ID)
       .setSmallIcon(android.R.drawable.ic_popup_reminder)
-      .setContentTitle(text("title", "Time for today's check-in"))
-      .setContentText(text("body", "It takes less than 30 seconds."))
+      .setContentTitle(text(ctx, "title"))
+      .setContentText(text(ctx, "body"))
       .setCategory(NotificationCompat.CATEGORY_REMINDER)
-      .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+      .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setContentIntent(open)
-      .setAutoCancel(true)
-      .setOnlyAlertOnce(false)
-      .addAction(0, text("checkIn", "Check in now"), open)
-      .addAction(0, text("snooze", "Snooze 30 min"), broadcast(ctx, ACTION_SNOOZE, day, 2))
-      .addAction(0, text("notToday", "Not today"), broadcast(ctx, ACTION_NOT_TODAY, day, 3))
+      .setFullScreenIntent(fullScreenIntent(ctx, day), true)
+      // Stays until the Check-in is saved, Snooze or Not today; opening it is not enough.
+      .setAutoCancel(false)
+      .setOngoing(true)
+      .setTimeoutAfter(NOTIFICATION_TIMEOUT_MS)
+      .addAction(0, text(ctx, "checkIn"), open)
+      .addAction(0, text(ctx, "snooze"), broadcast(ctx, ACTION_SNOOZE, day, 2))
+      .addAction(0, text(ctx, "notToday"), broadcast(ctx, ACTION_NOT_TODAY, day, 3))
       .build()
     try {
-      nm.notify(NOTIFICATION_ID, notification)
+      val last = p.getInt("notificationId", NOTIFICATION_IDS[1])
+      val id = NOTIFICATION_IDS.first { it != last }
+      nm.cancel(last)
+      p.edit().putInt("notificationId", id).apply()
+      nm.notify(id, notification)
     } catch (e: SecurityException) {
       log(ctx, "blocked", day, "missing POST_NOTIFICATIONS permission")
     }
   }
 
-  private fun cancelNotification(ctx: Context) =
-    NotificationManagerCompat.from(ctx).cancel(NOTIFICATION_ID)
+  private fun cancelNotification(ctx: Context) {
+    NOTIFICATION_IDS.forEach { NotificationManagerCompat.from(ctx).cancel(it) }
+    ReminderActivity.closeIfOpen()
+  }
 
-  private fun openCheckInIntent(ctx: Context): PendingIntent {
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("fybro://check-in"))
+  internal fun text(ctx: Context, key: String): String =
+    prefs(ctx).getString("text_$key", null) ?: when (key) {
+      "title" -> "Time for today's check-in"
+      "body" -> "It takes less than 30 seconds."
+      "checkIn" -> "Check in now"
+      "snooze" -> "Snooze 30 min"
+      "notToday" -> "Not today"
+      else -> "Daily reminder"
+    }
+
+  internal fun checkInIntent(ctx: Context): Intent =
+    Intent(Intent.ACTION_VIEW, Uri.parse("fybro://check-in"))
       .setPackage(ctx.packageName)
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    return PendingIntent.getActivity(ctx, 1, intent, PI_FLAGS)
+
+  private fun openCheckInIntent(ctx: Context): PendingIntent =
+    PendingIntent.getActivity(ctx, 1, checkInIntent(ctx), PI_FLAGS)
+
+  private fun fullScreenIntent(ctx: Context, day: String): PendingIntent {
+    val intent = Intent(ctx, ReminderActivity::class.java)
+      .putExtra(EXTRA_DAY, day)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    return PendingIntent.getActivity(ctx, 4, intent, PI_FLAGS)
+  }
+
+  /** Android 14+: Google Play may withhold this from apps that aren't alarm or calling apps. */
+  private fun canUseFullScreen(ctx: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+      (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).canUseFullScreenIntent()
+
+  fun openFullScreenSettings(ctx: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+    ctx.startActivity(
+      Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${ctx.packageName}"))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    )
   }
 
   private fun broadcast(ctx: Context, action: String, day: String, requestCode: Int): PendingIntent {
