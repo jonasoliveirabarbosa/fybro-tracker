@@ -2,25 +2,26 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { RatingRow, Screen, Text } from '@/components/ui';
-
-const SYMPTOMS = ['pain', 'fatigue', 'sleep_quality', 'fibro_fog', 'stiffness', 'mood'] as const;
+import type { BuiltInSymptomKey } from '@/db/built-in-symptoms';
+import { listSymptoms } from '@/db/database';
 
 // For trying the Rating buttons on a phone with TalkBack and the largest font. Step 2 replaces it.
 export default function RatingTest() {
   const { t } = useTranslation();
+  const [symptoms] = useState(listSymptoms);
   const [values, setValues] = useState<Record<string, number | null>>({});
   return (
     <Screen>
       <Text variant="hint">Nothing here is saved.</Text>
-      {SYMPTOMS.map((key) => {
-        const symptom = t(`symptoms.${key}.name`);
+      {symptoms.map(({ id, key }) => {
+        const symptom = t(`symptoms.${key as BuiltInSymptomKey}.name`);
         return (
           <RatingRow
-            key={key}
+            key={id}
             label={symptom}
-            scale={t(`symptoms.${key}.scale`)}
-            value={values[key] ?? null}
-            onChange={(value) => setValues((all) => ({ ...all, [key]: value }))}
+            scale={t(`symptoms.${key as BuiltInSymptomKey}.scale`)}
+            value={values[id] ?? null}
+            onChange={(value) => setValues((all) => ({ ...all, [id]: value }))}
             describe={(value) => t('rating.option', { symptom, value })}
           />
         );

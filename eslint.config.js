@@ -3,7 +3,7 @@ const expoConfig = require('eslint-config-expo/flat');
 const prettierConfig = require('eslint-config-prettier/flat');
 
 module.exports = defineConfig([
-  globalIgnores(['android/*', 'ios/*', 'dist/*', '.expo/*']),
+  globalIgnores(['android/*', 'ios/*', 'dist/*', '.expo/*', 'src/db/migrations/*']),
   expoConfig,
   {
     // Screens use our own components, so theme, touch targets and TalkBack labels stay in one place.
@@ -19,6 +19,11 @@ module.exports = defineConfig([
         },
       ],
     },
+  },
+  {
+    // Tests load a module again to act out an app restart.
+    files: ['**/__tests__/**'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   prettierConfig,
 ]);

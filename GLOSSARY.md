@@ -7,7 +7,7 @@ An open-source app that helps a person with fibromyalgia track their own symptom
 ### Tracking
 
 **Check-in**:
-The single record of how one calendar day went for the **User**. There is at most one per day, and it can be created or edited for any past day.
+A record of how the **User** was on one calendar day. A day can have several, and they can be created or edited for any past day.
 _Avoid_: Entry, log, diary, journal
 
 **Symptom**:
