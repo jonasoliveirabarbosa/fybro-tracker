@@ -41,7 +41,10 @@ function DatabaseError({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   return (
-    <SafeAreaView style={[styles.fill, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={[styles.fill, { backgroundColor: colors.background }]}
+    >
       <Screen>
         <Text variant="title">{t('databaseError.title')}</Text>
         <Text>{t('databaseError.body')}</Text>
