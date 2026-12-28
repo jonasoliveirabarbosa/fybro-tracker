@@ -24,6 +24,11 @@ Terms are defined in [GLOSSARY.md](../GLOSSARY.md). Hard-to-reverse choices are 
 - Optional Sleep Hours, in half-hour steps from 0 to 16.
 - Optional free-text note.
 
+## Unfinished Check-ins
+- If the User leaves a Check-in without saving, what they entered is kept as a draft for that date and loaded when they open that date again.
+- On later days, the app shows a warning about the unfinished Check-in, with a link that opens it and an option to clear it.
+- A draft is not a Check-in: it does not count in History or the Report, and it does not stop the Reminders.
+
 ## Partial Check-ins
 - A Check-in can be saved with only some Symptoms rated.
 - An unrated Symptom is blank, never 0. Charts, averages and the report ignore blanks.
@@ -94,6 +99,10 @@ Terms are defined in [GLOSSARY.md](../GLOSSARY.md). Hard-to-reverse choices are 
 ## Language
 - The app shows "you"; code and docs say **User**.
 - English only at launch. Every UI string goes through i18next from day one.
+
+## Signing
+- Builds use the debug key until the work to publish on F-Droid or Google Play starts. The permanent key is created then, and never committed.
+- Android won't install an update signed with a different key. Moving to the permanent key means saving a Backup, uninstalling the app, installing the new build and importing the Backup.
 
 ## Definition of done (before any store release)
 - The owner has used it for 14 days in a row, including backfilling missed days.
