@@ -66,14 +66,39 @@ describe('later launches', () => {
     expect(second.listSymptoms().map((s) => s.sortOrder)).toEqual([9, 9, 9, 9, 9, 9]);
   });
 
+  it('upgrades a phone that has the first version of the database', async () => {
+    const old = openDatabaseSync('fybro.db');
+    for (const statement of migrations.migrations.m0000.split('--> statement-breakpoint')) {
+      old.execSync(statement);
+    }
+    old.execSync(`
+      CREATE TABLE __drizzle_migrations (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric);
+      INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('', ${migrations.journal.entries[0].when});
+      INSERT INTO check_ins VALUES ('c1', '2026-12-28', 0, 7, NULL, 0, 60, 0, 60);`);
+    old.closeSync();
+
+    const app = restartApp();
+    await app.initDatabase();
+    const db = app.getDatabase();
+    db.insert(schema.checkIns)
+      .values({ ...checkIn, id: 'c2' })
+      .run();
+    expect(db.select().from(schema.checkIns).all()).toHaveLength(2);
+  });
+
   it('leaves the data as it was when an upgrade fails halfway, and can be retried', async () => {
     const first = restartApp();
     await first.initDatabase();
     first.getDatabase().insert(schema.checkIns).values(checkIn).run();
 
-    const entry = { ...migrations.journal.entries[0], idx: 1, when: Date.now() * 2, tag: 'broken' };
+    const entry = {
+      ...migrations.journal.entries[0],
+      idx: 99,
+      when: Date.now() * 2,
+      tag: 'broken',
+    };
     migrations.journal.entries.push(entry);
-    migrations.migrations.m0001 =
+    migrations.migrations.m0099 =
       'DELETE FROM check_ins;--> statement-breakpoint\nINSERT INTO nowhere VALUES (1);';
     try {
       // Runs against the patched migrations, which isolateModules would reload.
@@ -86,13 +111,13 @@ describe('later launches', () => {
       await expect(second.initDatabase()).rejects.toThrow();
       expect(() => second.getDatabase()).toThrow('not ready');
 
-      migrations.migrations.m0001 = 'CREATE TABLE extra (id text);';
+      migrations.migrations.m0099 = 'CREATE TABLE extra (id text);';
       await second.initDatabase();
       expect(second.getDatabase().select().from(schema.checkIns).all()).toHaveLength(1);
       second.getDatabase().run(sql`DROP TABLE extra`);
     } finally {
       migrations.journal.entries.pop();
-      delete migrations.migrations.m0001;
+      delete migrations.migrations.m0099;
       jest.dontMock('../migrations/migrations');
     }
   });
@@ -116,9 +141,12 @@ describe('rules the database enforces', () => {
       .values({ ...checkIn, id: 'c2', date: '2026-12-27', ...values })
       .run();
 
-  it('allows one Check-in per date', () => {
-    expect(addCheckIn({ date: checkIn.date })).toThrow();
-    expect(addCheckIn({})).not.toThrow();
+  it('allows several Check-ins on a date, but only one with Sleep Hours', () => {
+    const { date } = checkIn;
+    expect(addCheckIn({ id: 'c2', date, sleepHours: 7 })).not.toThrow();
+    expect(addCheckIn({ id: 'c3', date })).not.toThrow();
+    expect(addCheckIn({ id: 'c4', date, sleepHours: 6 })).toThrow();
+    expect(addCheckIn({ id: 'c5', sleepHours: 6 })).not.toThrow();
   });
 
   it.each(['2026-02-30', '2026-2-3', '28/12/2026', '', '2026-12-28T10:00'])(

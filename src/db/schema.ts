@@ -7,19 +7,22 @@ import {
   real,
   sqliteTable,
   text,
+  uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
 
 import type { PainArea } from './pain-areas';
 
 // Terms are defined in GLOSSARY.md. After a change here, run `npm run db:generate`.
 
+/** A date can have several Check-ins. */
 export const checkIns = sqliteTable(
   'check_ins',
   {
     id: text('id').primaryKey(),
     /** The local calendar date, YYYY-MM-DD. Never converted between timezones. */
-    date: text('date').notNull().unique(),
+    date: text('date').notNull(),
     flare: integer('flare', { mode: 'boolean' }).notNull().default(false),
+    /** Belongs to the day, so only one of its Check-ins can have it. */
     sleepHours: real('sleep_hours'),
     note: text('note'),
     /**
@@ -32,6 +35,10 @@ export const checkIns = sqliteTable(
     updatedUtcOffsetMin: integer('updated_utc_offset_min').notNull(),
   },
   (t) => [
+    index('check_ins_by_date').on(t.date),
+    uniqueIndex('check_ins_one_sleep_hours_per_date')
+      .on(t.date)
+      .where(sql`${t.sleepHours} IS NOT NULL`),
     check('check_ins_date', sql`${t.date} IS date(${t.date})`),
     check('check_ins_flare', sql`${t.flare} IN (0, 1)`),
     check(
