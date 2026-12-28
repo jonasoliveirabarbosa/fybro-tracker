@@ -9,7 +9,9 @@ import { localDayKey } from '@/test-build/day';
 export default function CheckInStandIn() {
   return (
     <View style={styles.container}>
-      <Text style={styles.text}>The notification opened this screen. Saving a Check-in stops today&apos;s Reminders.</Text>
+      <Text style={styles.text}>
+        The notification opened this screen. Saving a Check-in stops today&apos;s Reminders.
+      </Text>
       <Button
         title="Save today's Check-in"
         onPress={() => {

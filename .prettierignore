@@ -1,0 +1,11 @@
+android/
+ios/
+.expo/
+.agents/
+.claude/
+assets/
+modules/*/android/
+package-lock.json
+src/db/migrations/
+# Prose is wrapped by hand
+*.md
