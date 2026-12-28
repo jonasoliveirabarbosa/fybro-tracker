@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { Button, StyleSheet, Text, View } from 'react-native';
+import { Button, StyleSheet, View } from 'react-native';
 
 import { Reminders } from 'fybro-reminders';
+import { ThemedText as Text } from '@/components/themed-text';
 import { localDayKey } from '@/test-build/day';
 
 // Stand-in for the real Check-in screen: saving marks today done, which must stop today's Reminders.

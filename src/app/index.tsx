@@ -9,12 +9,13 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
-  Text,
   TextInput,
   View,
 } from 'react-native';
 
 import { type ReminderLogEntry, type ReminderState, Reminders } from 'fybro-reminders';
+import { ThemedText as Text } from '@/components/themed-text';
+import { useTheme } from '@/hooks/use-theme';
 
 // Step 0 test build: drives the native Reminder module and shows its log, so lateness under Doze can be read on the phone.
 
@@ -30,6 +31,7 @@ function describe(e: ReminderLogEntry): string {
 }
 
 export default function ReminderTest() {
+  const theme = useTheme();
   const [state, setState] = useState<ReminderState>(() => Reminders.getState());
   const [hhmm, setHhmm] = useState(
     `${String(state.hour).padStart(2, '0')}:${String(state.minute).padStart(2, '0')}`,
@@ -75,7 +77,7 @@ export default function ReminderTest() {
 
       <Text style={styles.h}>Daily Reminder</Text>
       <View style={styles.row}>
-        <TextInput style={styles.input} value={hhmm} onChangeText={setHhmm} placeholder="20:00" keyboardType="numbers-and-punctuation" />
+        <TextInput style={[styles.input, { color: theme.text }]} placeholderTextColor={theme.textSecondary} value={hhmm} onChangeText={setHhmm} placeholder="20:00" keyboardType="numbers-and-punctuation" />
         <Button title={state.enabled ? 'Update' : 'Turn on'} onPress={() => saveDaily(true)} />
         {state.enabled && <Button title="Turn off" onPress={() => saveDaily(false)} />}
       </View>
@@ -111,6 +113,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   input: { borderWidth: 1, borderColor: '#888', borderRadius: 6, paddingHorizontal: 8, minWidth: 80, minHeight: 48 },
   flex: { flex: 1 },
-  log: { fontFamily: 'monospace', fontSize: 12 },
+  log: { fontFamily: 'monospace', fontSize: 12, lineHeight: 18 },
   fired: { fontWeight: '700' },
 });
