@@ -23,6 +23,8 @@ export type ReminderState = {
   /** First day (YYYY-MM-DD) without Reminders if the app is not opened again. */
   pauseDay: string;
   notificationsEnabled: boolean;
+  /** Whether Android lets the Reminder turn the screen on and show over the lock screen. */
+  canUseFullScreen: boolean;
   ignoringBatteryOptimizations: boolean;
   log: ReminderLogEntry[];
 };
@@ -38,6 +40,7 @@ type NativeModule = {
   startTest(delaySeconds: number): void;
   reschedule(): void;
   getState(): Omit<ReminderState, 'log'> & { log: string };
+  openFullScreenSettings(): void;
   clearLog(): void;
 };
 
@@ -50,6 +53,7 @@ export const Reminders = {
   markDone: native.markDone,
   startTest: native.startTest,
   reschedule: native.reschedule,
+  openFullScreenSettings: native.openFullScreenSettings,
   clearLog: native.clearLog,
   getState(): ReminderState {
     const s = native.getState();

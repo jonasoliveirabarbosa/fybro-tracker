@@ -66,6 +66,7 @@ export default function ReminderTest() {
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.h}>Status</Text>
       <Text>Notifications allowed: {state.notificationsEnabled ? 'yes' : 'NO'}</Text>
+      <Text>Full-screen Reminder allowed: {state.canUseFullScreen ? 'yes' : 'NO'}</Text>
       <Text>Battery optimisation off for Fybro: {state.ignoringBatteryOptimizations ? 'yes' : 'no (normal)'}</Text>
       <Text>Daily Reminder: {state.enabled ? `on, ${hhmm}` : 'off'}</Text>
       <Text>
@@ -74,6 +75,7 @@ export default function ReminderTest() {
       <Text>Closed day: {state.closedDay ?? '–'} · Snoozed day: {state.snoozedDay ?? '–'}</Text>
       <Text>Pauses on {state.pauseDay} unless the app is opened</Text>
       {!state.notificationsEnabled && <Button title="Allow notifications" onPress={requestPermission} />}
+      {!state.canUseFullScreen && <Button title="Allow full-screen Reminder" onPress={Reminders.openFullScreenSettings} />}
 
       <Text style={styles.h}>Daily Reminder</Text>
       <View style={styles.row}>
