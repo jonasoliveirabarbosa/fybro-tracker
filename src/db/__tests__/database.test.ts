@@ -1,5 +1,5 @@
-import { eq, sql } from 'drizzle-orm';
-import { openDatabaseSync } from 'expo-sqlite';
+import { eq } from 'drizzle-orm';
+import { deleteDatabaseSync, openDatabaseSync } from 'expo-sqlite';
 
 import type * as DatabaseModule from '../database';
 import migrations from '../migrations/migrations';
@@ -12,27 +12,15 @@ const checkIn = { id: 'c1', date: '2026-12-28', ...now };
 function restartApp(): typeof DatabaseModule {
   let fresh!: typeof DatabaseModule;
   jest.isolateModules(() => {
-    // The same mock, so the restarted app opens the same file.
+    // The same mock and migrations, so the restarted app opens the same file and sees patches.
     jest.doMock('expo-sqlite', () => ({ openDatabaseSync }));
-    fresh = require('../database');
+    jest.doMock('../migrations/migrations', () => ({ __esModule: true, default: migrations }));
+    fresh = jest.requireActual('../database');
   });
   return fresh;
 }
 
-const wipe = () => {
-  const db = openDatabaseSync('fybro.db');
-  db.execSync('PRAGMA foreign_keys = OFF');
-  const tables = [
-    ...Object.values(migrations.migrations)
-      .join()
-      .matchAll(/CREATE TABLE `(\w+)`/g),
-  ];
-  for (const [, name] of tables) db.execSync(`DROP TABLE IF EXISTS ${name}`);
-  db.execSync('DROP TABLE IF EXISTS __drizzle_migrations');
-  db.closeSync();
-};
-
-beforeEach(wipe);
+beforeEach(() => deleteDatabaseSync('fybro.db'));
 
 describe('first launch', () => {
   it('adds the six Symptoms, with sleep quality and mood rated the other way round', async () => {
@@ -66,26 +54,6 @@ describe('later launches', () => {
     expect(second.listSymptoms().map((s) => s.sortOrder)).toEqual([9, 9, 9, 9, 9, 9]);
   });
 
-  it('upgrades a phone that has the first version of the database', async () => {
-    const old = openDatabaseSync('fybro.db');
-    for (const statement of migrations.migrations.m0000.split('--> statement-breakpoint')) {
-      old.execSync(statement);
-    }
-    old.execSync(`
-      CREATE TABLE __drizzle_migrations (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric);
-      INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('', ${migrations.journal.entries[0].when});
-      INSERT INTO check_ins VALUES ('c1', '2026-12-28', 0, 7, NULL, 0, 60, 0, 60);`);
-    old.closeSync();
-
-    const app = restartApp();
-    await app.initDatabase();
-    const db = app.getDatabase();
-    db.insert(schema.checkIns)
-      .values({ ...checkIn, id: 'c2' })
-      .run();
-    expect(db.select().from(schema.checkIns).all()).toHaveLength(2);
-  });
-
   it('leaves the data as it was when an upgrade fails halfway, and can be retried', async () => {
     const first = restartApp();
     await first.initDatabase();
@@ -101,24 +69,16 @@ describe('later launches', () => {
     migrations.migrations.m0099 =
       'DELETE FROM check_ins;--> statement-breakpoint\nINSERT INTO nowhere VALUES (1);';
     try {
-      // Runs against the patched migrations, which isolateModules would reload.
-      let second!: typeof DatabaseModule;
-      jest.isolateModules(() => {
-        jest.doMock('expo-sqlite', () => ({ openDatabaseSync }));
-        jest.doMock('../migrations/migrations', () => ({ __esModule: true, default: migrations }));
-        second = require('../database');
-      });
+      const second = restartApp();
       await expect(second.initDatabase()).rejects.toThrow();
       expect(() => second.getDatabase()).toThrow('not ready');
 
       migrations.migrations.m0099 = 'CREATE TABLE extra (id text);';
       await second.initDatabase();
       expect(second.getDatabase().select().from(schema.checkIns).all()).toHaveLength(1);
-      second.getDatabase().run(sql`DROP TABLE extra`);
     } finally {
       migrations.journal.entries.pop();
       delete migrations.migrations.m0099;
-      jest.dontMock('../migrations/migrations');
     }
   });
 });

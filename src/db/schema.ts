@@ -80,7 +80,6 @@ export const ratings = sqliteTable(
   },
   (t) => [
     primaryKey({ columns: [t.checkInId, t.symptomId] }),
-    index('ratings_symptom_id').on(t.symptomId),
     check('ratings_value', sql`typeof(${t.value}) = 'integer' AND ${t.value} BETWEEN 0 AND 10`),
   ],
 );

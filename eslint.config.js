@@ -21,9 +21,23 @@ module.exports = defineConfig([
     },
   },
   {
-    // Tests load a module again to act out an app restart.
-    files: ['**/__tests__/**'],
-    rules: { '@typescript-eslint/no-require-imports': 'off' },
+    // Everything else reads and writes data through functions in src/db.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/db/**'],
+    rules: {
+      // The TypeScript version of the rule, so it adds to the one above instead of replacing it.
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['drizzle-orm', 'drizzle-orm/*', 'expo-sqlite', '@/db/schema'],
+              message: 'Add a function to src/db instead.',
+            },
+          ],
+        },
+      ],
+    },
   },
   prettierConfig,
 ]);

@@ -1,5 +1,5 @@
 import { asc, isNull } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/expo-sqlite';
+import { drizzle, type ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 import { openDatabaseSync } from 'expo-sqlite';
 
@@ -7,16 +7,7 @@ import { BUILT_IN_SYMPTOMS } from './built-in-symptoms';
 import migrations from './migrations/migrations';
 import * as schema from './schema';
 
-export const DATABASE_NAME = 'fybro.db';
-
-function connect() {
-  const client = openDatabaseSync(DATABASE_NAME);
-  return { client, db: drizzle(client, { schema }) };
-}
-
-type Database = ReturnType<typeof connect>['db'];
-
-let database: Database | null = null;
+let database: ExpoSQLiteDatabase | null = null;
 
 /**
  * Opens the database, upgrades it and adds the built-in Symptoms. If this throws, the data is as it
@@ -24,7 +15,8 @@ let database: Database | null = null;
  */
 export async function initDatabase(): Promise<void> {
   if (database) return;
-  const { client, db } = connect();
+  const client = openDatabaseSync('fybro.db');
+  const db = drizzle(client);
   try {
     // An upgrade that rebuilds a table needs this off, and SQLite ignores it inside a transaction.
     client.execSync('PRAGMA foreign_keys = OFF');
@@ -41,7 +33,7 @@ export async function initDatabase(): Promise<void> {
   }
 }
 
-export function getDatabase(): Database {
+export function getDatabase(): ExpoSQLiteDatabase {
   if (!database) throw new Error('The database is not ready: call initDatabase() first.');
   return database;
 }

@@ -11,16 +11,6 @@ jest.mock('expo-splash-screen', () => ({ hideAsync: jest.fn() }));
 
 const init = jest.mocked(initDatabase);
 
-type Json = { props: Record<string, unknown>; children: (Json | string)[] | null };
-const flatten = (node: Json): Json[] => [
-  node,
-  ...(node.children ?? []).flatMap((child) => (typeof child === 'string' ? [] : flatten(child))),
-];
-const nodes = () => {
-  const json = screen.toJSON() as unknown as Json | null;
-  return json ? flatten(json) : [];
-};
-
 const gate = (
   <DatabaseGate>
     <Text>The app</Text>
@@ -37,11 +27,11 @@ it('says the data is safe when the database fails, and opens the app after a ret
   const log = jest.spyOn(console, 'error').mockImplementation(() => {});
   init.mockRejectedValueOnce(new Error('disk I/O error')).mockResolvedValue();
   await render(gate);
-  await waitFor(() => expect(JSON.stringify(nodes())).toContain('has not been deleted'));
+  await waitFor(() => expect(JSON.stringify(screen.toJSON())).toContain('has not been deleted'));
   expect(screen.queryByText('The app')).toBeNull();
   expect(log).toHaveBeenCalled();
 
-  const retry = nodes().find((n) => typeof n.props.onButtonPressed === 'function')!;
+  const [retry] = screen.container.queryAll((n) => typeof n.props.onButtonPressed === 'function');
   await act(async () => (retry.props.onButtonPressed as () => void)());
   expect(screen.getByText('The app')).toBeTruthy();
   log.mockRestore();

@@ -37,7 +37,8 @@ CREATE TABLE `check_ins` (
 	CONSTRAINT "check_ins_sleep_hours" CHECK("check_ins"."sleep_hours" IS NULL OR ("check_ins"."sleep_hours" BETWEEN 0 AND 16 AND "check_ins"."sleep_hours" * 2 = round("check_ins"."sleep_hours" * 2)))
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `check_ins_date_unique` ON `check_ins` (`date`);--> statement-breakpoint
+CREATE INDEX `check_ins_by_date` ON `check_ins` (`date`);--> statement-breakpoint
+CREATE UNIQUE INDEX `check_ins_one_sleep_hours_per_date` ON `check_ins` (`date`) WHERE "check_ins"."sleep_hours" IS NOT NULL;--> statement-breakpoint
 CREATE TABLE `exercise_types` (
 	`id` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,
@@ -56,7 +57,6 @@ CREATE TABLE `ratings` (
 	CONSTRAINT "ratings_value" CHECK(typeof("ratings"."value") = 'integer' AND "ratings"."value" BETWEEN 0 AND 10)
 );
 --> statement-breakpoint
-CREATE INDEX `ratings_symptom_id` ON `ratings` (`symptom_id`);--> statement-breakpoint
 CREATE TABLE `settings` (
 	`key` text PRIMARY KEY NOT NULL,
 	`value` text NOT NULL

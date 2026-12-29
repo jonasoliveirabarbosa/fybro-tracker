@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
@@ -7,7 +7,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
 const folder = mkdtempSync(join(tmpdir(), 'fybro-test-'));
 
-const toSql = (v: unknown) => (typeof v === 'boolean' ? Number(v) : v) as SQLInputValue;
+export const deleteDatabaseSync = (name: string) => rmSync(join(folder, name), { force: true });
 
 export function openDatabaseSync(name: string) {
   const db = new DatabaseSync(join(folder, name));
@@ -17,17 +17,17 @@ export function openDatabaseSync(name: string) {
     prepareSync(source: string) {
       const statement = db.prepare(source);
       return {
-        executeSync(params: unknown[]) {
-          const values = params.map(toSql);
+        executeSync(params: SQLInputValue[]) {
           if (statement.columns().length > 0) {
-            const rows = statement.all(...values);
+            const rows = statement.all(...params);
             return { getAllSync: () => rows, getFirstSync: () => rows[0] ?? null };
           }
-          const { changes, lastInsertRowid } = statement.run(...values);
+          const { changes, lastInsertRowid } = statement.run(...params);
           return { changes: Number(changes), lastInsertRowId: Number(lastInsertRowid) };
         },
-        executeForRawResultSync(params: unknown[]) {
-          const rows = statement.all(...params.map(toSql)).map((row) => Object.values(row));
+        executeForRawResultSync(params: SQLInputValue[]) {
+          statement.setReturnArrays(true);
+          const rows = statement.all(...params);
           return { getAllSync: () => rows };
         },
       };

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "d3bfb93f-222c-4b9d-8c96-d167c4cbe326",
+  "id": "443790fc-013b-4d6a-91a4-c160c34aac6a",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activities": {
@@ -230,12 +230,20 @@
         }
       },
       "indexes": {
-        "check_ins_date_unique": {
-          "name": "check_ins_date_unique",
+        "check_ins_by_date": {
+          "name": "check_ins_by_date",
           "columns": [
             "date"
           ],
-          "isUnique": true
+          "isUnique": false
+        },
+        "check_ins_one_sleep_hours_per_date": {
+          "name": "check_ins_one_sleep_hours_per_date",
+          "columns": [
+            "date"
+          ],
+          "isUnique": true,
+          "where": "\"check_ins\".\"sleep_hours\" IS NOT NULL"
         }
       },
       "foreignKeys": {},
@@ -327,15 +335,7 @@
           "autoincrement": false
         }
       },
-      "indexes": {
-        "ratings_symptom_id": {
-          "name": "ratings_symptom_id",
-          "columns": [
-            "symptom_id"
-          ],
-          "isUnique": false
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "ratings_check_in_id_check_ins_id_fk": {
           "name": "ratings_check_in_id_check_ins_id_fk",
