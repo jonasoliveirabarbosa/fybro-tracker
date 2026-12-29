@@ -1,5 +1,6 @@
 # Prettier also skips everything in .gitignore
 assets/
 package-lock.json
+src/db/migrations/
 # Prose is wrapped by hand
 *.md
