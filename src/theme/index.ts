@@ -3,10 +3,10 @@ import { DarkTheme, DefaultTheme } from 'expo-router';
 import { useColorScheme } from 'react-native';
 
 /** Calm teal. Material generates the light and dark palettes from it. */
-export const SEED_COLOR = '#1F6660';
+const SEED_COLOR = '#1F6660';
 
 // Off-white and dark grey, because pure white and black can be uncomfortable for sensitive eyes.
-export const BACKGROUNDS = {
+const BACKGROUNDS = {
   light: { background: '#F7F6F2FF', surface: '#F7F6F2FF' },
   dark: { background: '#141A19FF', surface: '#141A19FF' },
 } as const satisfies Record<string, Partial<MaterialColors>>;

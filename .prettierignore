@@ -1,10 +1,5 @@
-android/
-ios/
-.expo/
-.agents/
-.claude/
+# Prettier also skips everything in .gitignore
 assets/
-modules/*/android/
 package-lock.json
 # Prose is wrapped by hand
 *.md

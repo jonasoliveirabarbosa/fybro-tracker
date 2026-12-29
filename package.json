@@ -60,13 +60,7 @@
     ],
     "modulePathIgnorePatterns": [
       "<rootDir>/android/"
-    ],
-    "moduleNameMapper": {
-      "\\.xml$": "<rootDir>/__mocks__/xml-icon.ts",
-      "^@/assets/(.*)$": "<rootDir>/assets/$1",
-      "^@/(.*)$": "<rootDir>/src/$1",
-      "^fybro-reminders$": "<rootDir>/modules/fybro-reminders"
-    }
+    ]
   },
   "engines": {
     "node": ">=22.16"

@@ -4,10 +4,9 @@
     "strict": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@/assets/*": ["./assets/*"],
       "fybro-reminders": ["./modules/fybro-reminders"]
     },
-    "types": ["jest", "node"]
+    "types": ["jest", "node", "expo/types"]
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
 }
