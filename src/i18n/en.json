@@ -1,0 +1,16 @@
+{
+  "tabs": { "today": "Today", "history": "History", "report": "Report" },
+  "today": { "placeholder": "Your daily Check-in will appear here." },
+  "history": { "placeholder": "Your calendar and trends will appear here." },
+  "report": { "placeholder": "You will be able to create a Report for your doctor here." },
+  "settings": { "title": "Settings", "open": "Open settings" },
+  "symptoms": {
+    "pain": { "name": "Pain", "scale": "0 = no pain, 10 = worst" },
+    "fatigue": { "name": "Fatigue", "scale": "0 = no fatigue, 10 = worst" },
+    "sleep_quality": { "name": "Sleep quality", "scale": "0 = very poor, 10 = best" },
+    "fibro_fog": { "name": "Fibro fog", "scale": "0 = clear-headed, 10 = worst" },
+    "stiffness": { "name": "Stiffness", "scale": "0 = no stiffness, 10 = worst" },
+    "mood": { "name": "Mood", "scale": "0 = very low, 10 = best" }
+  },
+  "rating": { "option": "{{symptom}}, {{value}} of 10" }
+}

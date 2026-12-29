@@ -1,19 +1,36 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import '@/i18n';
 
-// Step 0 test build: a plain stack with the Reminder test screen and a stand-in Check-in screen.
+import SettingsIcon from '@expo/material-symbols/settings.xml';
+import { router, Stack, ThemeProvider } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+
+import { HeaderIconButton } from '@/components/ui';
+import { useTheme } from '@/theme';
+
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-  useEffect(() => {
-    SplashScreen.hideAsync();
-  }, []);
+  const { t } = useTranslation();
+  const { navigation } = useTheme();
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="index" options={{ title: 'Reminder test' }} />
+    <ThemeProvider value={navigation}>
+      <Stack screenOptions={{ headerShadowVisible: false }}>
+        <Stack.Screen
+          name="(tabs)"
+          options={{
+            title: 'Fybro',
+            headerRight: () => (
+              <HeaderIconButton
+                icon={SettingsIcon}
+                label={t('settings.open')}
+                onPress={() => router.push('/settings')}
+              />
+            ),
+          }}
+        />
+        <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
+        {/* Test screens, not translated. They go away in steps 2 and 6. */}
         <Stack.Screen name="check-in" options={{ title: 'Check-in (stand-in)' }} />
+        <Stack.Screen name="reminder-test" options={{ title: 'Reminder test' }} />
+        <Stack.Screen name="rating-test" options={{ title: 'Rating test' }} />
       </Stack>
     </ThemeProvider>
   );

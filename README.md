@@ -2,7 +2,7 @@
 
 An open-source, privacy-first app that helps a person with fibromyalgia track their symptoms each day and share a summary with their doctor.
 
-> **Status:** early design. No app code yet; this repository holds the design decisions.
+> **Status:** early development. The foundation is in place, but you can't record a Check-in yet.
 
 ## Principles
 
@@ -19,6 +19,18 @@ An open-source, privacy-first app that helps a person with fibromyalgia track th
 - An optional daily reminder.
 
 First release: **Android**, published on F-Droid and Google Play.
+
+## Development
+
+You need Node.js 22.16 or later, JDK 21 and the Android SDK.
+
+```bash
+npm ci
+npm run android   # build and run on a connected phone or emulator
+npm run check     # lint, format check, typecheck and tests
+npm run format    # fix the formatting
+maestro test .maestro   # full-app test on a connected phone or emulator
+```
 
 ## Docs
 

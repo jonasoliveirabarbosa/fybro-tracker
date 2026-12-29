@@ -1,0 +1,15 @@
+# Opens the app on a connected phone or emulator: maestro test .maestro
+appId: io.github.jonasoliveirabarbosa.fybro
+---
+- launchApp
+- assertVisible: 'Your daily Check-in will appear here.'
+- tapOn: 'History'
+- assertVisible: 'Your calendar and trends will appear here.'
+- tapOn: 'Report'
+- assertVisible: 'You will be able to create a Report for your doctor here.'
+- tapOn: 'Open settings'
+- tapOn: 'Rating test'
+- tapOn: 'Pain, 3 of 10'
+- assertVisible:
+    text: 'Pain, 3 of 10'
+    selected: true

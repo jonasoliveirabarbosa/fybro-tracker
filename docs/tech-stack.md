@@ -16,13 +16,15 @@ Decided: 2026-11-30
 | Layer | Choice |
 |---|---|
 | App framework | Expo (React Native) + TypeScript |
+| UI | Expo UI (`@expo/ui`, Jetpack Compose with Material 3), wrapped in `src/components/ui` |
 | Storage | On-device SQLite (`expo-sqlite`) + Drizzle ORM; SQLCipher encryption optional |
 | Backend | None in v1; optional end-to-end encrypted sync later |
 | Charts | `victory-native` |
 | Outputs | PDF Report (for the Doctor), Backup file (export/import), Spreadsheet Export (CSV) |
 | Reminders | Local notifications only, with no Google/Firebase push |
 | i18n | `i18next`; launch in English only, but every UI string goes through i18next from the first screen so adding a language means adding one file |
-| Tests | Jest + React Native Testing Library; Maestro for full-app (E2E) tests |
+| Code checks | ESLint (Expo's rules) + Prettier, TypeScript in strict mode |
+| Tests | Jest + React Native Testing Library; Maestro for full-app (E2E) tests. Jest can't see what Expo UI draws, so Maestro and TalkBack checks on a phone cover that |
 | CI | GitHub Actions |
 | Distribution | F-Droid + Google Play |
 

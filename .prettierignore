@@ -1,0 +1,5 @@
+# Prettier also skips everything in .gitignore
+assets/
+package-lock.json
+# Prose is wrapped by hand
+*.md
